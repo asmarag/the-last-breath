@@ -235,8 +235,13 @@ export default function TeacherPage() {
       return;
     }
 
-    if (edit.status === "published" && !playbackUrl) {
-      setVideoMessage("Yayımlanan video üçün YouTube linki daxil edilməlidir.");
+    if (
+      edit.status === "published" &&
+      (!playbackUrl || !edit.mission_id || (!edit.title_az.trim() && !edit.title_en.trim()))
+    ) {
+      setVideoMessage(
+        "Videonu yayımlamaq üçün missiya, ən azı bir dildə başlıq və YouTube linki daxil et."
+      );
       return;
     }
 
@@ -275,7 +280,7 @@ export default function TeacherPage() {
         )
       );
 
-      setVideoMessage("Video " + videoId.slice(0, 8) + " uğurla yadda saxlanıldı!");
+      setVideoMessage("Video məlumatları uğurla yadda saxlanıldı!");
     }
 
     setVideoSavingId("");
