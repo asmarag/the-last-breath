@@ -15,14 +15,14 @@ export async function GET(request: NextRequest) {
       const { data: { user } } = await supabase.auth.getUser();
 
       if (user) {
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("role")
-          .eq("id", user.id)
-          .single();
+        const { data: role, error: roleError } =
+          await supabase.rpc("get_my_role");
+
         console.log("LOGIN USER:", user.email);
-        console.log("LOGIN PROFILE:", profile);
-        if (profile?.role === "admin" || profile?.role === "teacher") {
+        console.log("LOGIN ROLE:", role);
+        console.log("ROLE ERROR:", roleError);
+
+        if (role === "admin" || role === "teacher") {
           return NextResponse.redirect(`${origin}/teacher`);
         }
 
