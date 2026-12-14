@@ -2,12 +2,9 @@
 "use client";
 
 import { useState } from "react";
-import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase-browser";
 
 export default function LoginPage() {
-  const searchParams = useSearchParams();
-  const role = searchParams.get("role") === "teacher" ? "teacher" : "student";
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -15,8 +12,10 @@ export default function LoginPage() {
     setLoading(true);
     setError("");
 
-    const supabase = createClient();
+    const role = new URLSearchParams(window.location.search).get("role");
     const next = role === "teacher" ? "/teacher" : "/student";
+
+    const supabase = createClient();
 
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
@@ -31,14 +30,18 @@ export default function LoginPage() {
     }
   }
 
+  const role =
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("role") === "teacher"
+      ? "teacher"
+      : "student";
+
   return (
     <main className="container flex min-h-screen items-center justify-center py-12">
       <div className="w-full max-w-md rounded-3xl border border-white/10 bg-[#102923] p-8 text-center shadow-2xl">
         <div className="mb-5 text-5xl">🌿</div>
 
-        <h1 className="text-3xl font-black">
-          THE LAST BREATH
-        </h1>
+        <h1 className="text-3xl font-black">THE LAST BREATH</h1>
 
         <p className="mt-3 text-[#a6c5b5]">
           {role === "teacher"
@@ -55,15 +58,10 @@ export default function LoginPage() {
         </button>
 
         {error && (
-          <p className="mt-5 text-sm text-red-400">
-            {error}
-          </p>
+          <p className="mt-5 text-sm text-red-400">{error}</p>
         )}
 
-        <a
-          href="/"
-          className="mt-7 inline-block text-sm text-[#a6c5b5] hover:text-white"
-        >
+        <a href="/" className="mt-7 inline-block text-sm text-[#a6c5b5]">
           ← Ana səhifəyə qayıt
         </a>
       </div>
