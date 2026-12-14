@@ -32,14 +32,21 @@ export default function TeacherPage() {
 
   const supabase = createClient();
 
+  
   async function loadClasses() {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("classes")
       .select("id, name, join_code")
       .order("name");
 
+    if (error) {
+      setMessage("Siniflər yüklənmədi: " + error.message);
+      return;
+    }
+
     setClasses(data ?? []);
   }
+
 
   
   useEffect(() => {
