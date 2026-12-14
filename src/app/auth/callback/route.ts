@@ -15,8 +15,16 @@ export async function GET(request: NextRequest) {
       const { data: { user } } = await supabase.auth.getUser();
 
       if (user) {
+        const { data: sessionData } =
+          await supabase.auth.getSession();
+
         const { data: role, error: roleError } =
           await supabase.rpc("get_my_role");
+
+        console.log("USER ID:", user.id);
+        console.log("SESSION USER ID:", sessionData.session?.user.id);
+        console.log("LOGIN ROLE:", role);
+        console.log("ROLE ERROR:", roleError);
 
         console.log("LOGIN USER:", user.email);
         console.log("LOGIN ROLE:", role);
