@@ -29,16 +29,9 @@ export async function GET(request: NextRequest) {
   const { data: role, error: roleError } =
     await supabase.rpc("get_my_role");
 
-  console.log("LOGIN USER:", user.email);
-  console.log("LOGIN ROLE:", role);
-  console.log("ROLE ERROR:", roleError);
-
-  if (roleError) {
-    console.error("ROLE ERROR DETAILS:", roleError.message);
-  }
-
   return NextResponse.json({
     userId: user.id,
     role: role,
     roleError: roleError?.message ?? null,
   });
+}
