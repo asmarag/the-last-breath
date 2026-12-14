@@ -41,6 +41,7 @@ export default function TeacherPage() {
     setClasses(data ?? []);
   }
 
+  
   useEffect(() => {
     async function checkUser() {
       const { data } = await supabase.auth.getUser();
@@ -50,13 +51,16 @@ export default function TeacherPage() {
         return;
       }
 
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("role")
-        .eq("id", data.user.id)
-        .single();
+      const { data: role, error: roleError } =
+        await supabase.rpc("get_my_role");
 
-      if (profile?.role !== "teacher" && profile?.role !== "admin") {
+      if (roleError) {
+        setMessage("Rol yoxlanarkən xəta: " + roleError.message);
+        setLoading(false);
+        return;
+      }
+
+      if (role !== "teacher" && role !== "admin") {
         router.replace("/student");
         return;
       }
@@ -68,6 +72,7 @@ export default function TeacherPage() {
 
     checkUser();
   }, [router]);
+
 
   async function createClass() {
     if (!className.trim()) {
