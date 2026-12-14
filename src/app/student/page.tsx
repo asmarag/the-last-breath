@@ -148,11 +148,30 @@ export default function StudentPage() {
 
     const team = teams.find((t) => t.team_id === selectedTeam);
 
-    setClassName("Qoşulduğun sinif");
-    setTeamName(team?.team_name ?? "");
-    setJoined(true);
-    setMessage("Təbriklər! Sinfə uğurla qoşuldun.");
+    const { data: userData } = await supabase.auth.getUser();
+
+    if (userData.user) {
+      const { data: membership } = await supabase
+        .from("students")
+        .select("class_id")
+        .eq("profile_id", userData.user.id)
+        .maybeSingle();
+
+    if (membership) {
+      const { data: classData } = await supabase
+        .from("classes")
+        .select("name")
+        .eq("id", membership.class_id)
+        .maybeSingle();
+
+      setClassName(classData?.name ?? "Sinif tapılmadı");
+    }
   }
+
+  setTeamName(team?.team_name ?? "");
+  setJoined(true);
+  setMessage("Təbriklər! Sinfə uğurla qoşuldun.");
+    }
 
   async function signOut() {
     await supabase.auth.signOut();
