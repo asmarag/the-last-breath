@@ -29,9 +29,13 @@ export async function GET(request: NextRequest) {
   const { data: role, error: roleError } =
     await supabase.rpc("get_my_role");
 
-  return NextResponse.json({
-    userId: user.id,
-    role: role,
-    roleError: roleError?.message ?? null,
-  });
+  if (roleError) {
+    return NextResponse.redirect(`${origin}/login?error=role`);
+  }
+
+  if (role === "admin" || role === "teacher") {
+    return NextResponse.redirect(`${origin}/teacher`);
+  }
+
+  return NextResponse.redirect(`${origin}/student`);
 }
