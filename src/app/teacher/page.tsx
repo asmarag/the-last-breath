@@ -83,7 +83,12 @@ export default function TeacherPage() {
   const [message, setMessage] = useState("");
   const [teamMessage, setTeamMessage] = useState("");
   const [studentMessage, setStudentMessage] = useState("");
-
+  const [missions, setMissions] = useState<MissionOption[]>([]);
+  const [videos, setVideos] = useState<VideoSlot[]>([]);
+  const [videoEdits, setVideoEdits] = useState<Record<string, VideoEdit>>({});
+  const [videoLoading, setVideoLoading] = useState(false);
+  const [videoSavingId, setVideoSavingId] = useState("");
+  const [videoMessage, setVideoMessage] = useState("");
   const supabase = createClient();
 
   async function loadClasses() {
