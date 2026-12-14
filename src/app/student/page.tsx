@@ -41,7 +41,7 @@ function getYouTubeEmbedUrl(value: string | null) {
 
   try {
     const url = new URL(value);
-    const host = url.hostname.toLowerCase().replace(/^www\\./, "");
+    const host = url.hostname.toLowerCase().replace("www.", "");
     let videoId: string | null = null;
 
     if (host === "youtu.be") {
