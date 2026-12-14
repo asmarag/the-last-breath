@@ -12,6 +12,8 @@ import {
   Leaf,
   LoaderCircle,
   Plus,
+  UserRound,
+  UserCheck,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase-browser";
 
@@ -27,6 +29,14 @@ type SchoolTeam = {
   name: string;
 };
 
+type ClassStudent = {
+  student_id: string;
+  profile_id: string;
+  full_name: string | null;
+  team_id: string | null;
+  team_name: string | null;
+};
+
 export default function TeacherPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
@@ -35,11 +45,15 @@ export default function TeacherPage() {
   const [className, setClassName] = useState("");
   const [selectedClassId, setSelectedClassId] = useState("");
   const [teams, setTeams] = useState<SchoolTeam[]>([]);
+  const [students, setStudents] = useState<ClassStudent[]>([]);
   const [teamName, setTeamName] = useState("");
+  const [assignments, setAssignments] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [teamSaving, setTeamSaving] = useState(false);
+  const [assigningId, setAssigningId] = useState("");
   const [message, setMessage] = useState("");
   const [teamMessage, setTeamMessage] = useState("");
+  const [studentMessage, setStudentMessage] = useState("");
 
   const supabase = createClient();
 
@@ -82,6 +96,30 @@ export default function TeacherPage() {
     setTeamMessage("");
   }
 
+  async function loadStudents(classId: string) {
+    const { data, error } = await supabase.rpc("get_class_students", {
+      p_class_id: classId,
+    });
+
+    if (error) {
+      setStudentMessage("Şagirdlər yüklənmədi: " + error.message);
+      setStudents([]);
+      return;
+    }
+
+    const studentList = (data ?? []) as ClassStudent[];
+    setStudents(studentList);
+
+    const currentAssignments: Record<string, string> = {};
+
+    studentList.forEach((student) => {
+      currentAssignments[student.student_id] = student.team_id ?? "";
+    });
+
+    setAssignments(currentAssignments);
+    setStudentMessage("");
+  }
+
   useEffect(() => {
     async function checkUser() {
       const { data } = await supabase.auth.getUser();
@@ -116,8 +154,10 @@ export default function TeacherPage() {
   useEffect(() => {
     if (selectedClassId) {
       loadTeams(selectedClassId);
+      loadStudents(selectedClassId);
     } else {
       setTeams([]);
+      setStudents([]);
     }
   }, [selectedClassId]);
 
@@ -173,6 +213,32 @@ export default function TeacherPage() {
     }
 
     setTeamSaving(false);
+  }
+
+  async function assignStudent(studentId: string) {
+    const teamId = assignments[studentId];
+
+    if (!teamId) {
+      setStudentMessage("Əvvəlcə komanda seç.");
+      return;
+    }
+
+    setAssigningId(studentId);
+    setStudentMessage("");
+
+    const { error } = await supabase.rpc("assign_student_to_team", {
+      p_student_id: studentId,
+      p_team_id: teamId,
+    });
+
+    if (error) {
+      setStudentMessage("Təyinat uğursuz oldu: " + error.message);
+    } else {
+      setStudentMessage("Şagird komandaya uğurla yerləşdirildi!");
+      await loadStudents(selectedClassId);
+    }
+
+    setAssigningId("");
   }
 
   async function signOut() {
@@ -311,11 +377,7 @@ export default function TeacherPage() {
         <div className="mt-8">
           <h3 className="font-bold">Seçilmiş sinfin komandaları</h3>
 
-          {!selectedClassId ? (
-            <p className="mt-3 text-sm text-[#a6c5b5]">
-              Komandaları görmək üçün sinif seç.
-            </p>
-          ) : teams.length === 0 ? (
+          {teams.length === 0 ? (
             <p className="mt-3 text-sm text-[#a6c5b5]">
               Bu sinifdə hələ komanda yaradılmayıb.
             </p>
@@ -333,6 +395,87 @@ export default function TeacherPage() {
             </div>
           )}
         </div>
+      </section>
+
+      <section className="mt-12 rounded-3xl border border-white/10 bg-[#102923] p-6">
+        <div className="flex items-center gap-3">
+          <UserRound className="text-[#9be15d]" size={28} />
+          <h2 className="text-xl font-extrabold">Şagirdlərin komandaya təyini</h2>
+        </div>
+
+        <p className="mt-2 text-sm text-[#a6c5b5]">
+          Sinfi seç və şagirdləri mövcud komandalara yerləşdir.
+        </p>
+
+        {!selectedClassId ? (
+          <p className="mt-5 text-sm text-[#a6c5b5]">
+            Əvvəlcə yuxarıdan sinif seç.
+          </p>
+        ) : students.length === 0 ? (
+          <p className="mt-5 text-sm text-[#a6c5b5]">
+            Bu sinifdə hələ qeydiyyatdan keçmiş şagird yoxdur.
+          </p>
+        ) : (
+          <div className="mt-5 space-y-3">
+            {students.map((student) => (
+              <div
+                key={student.student_id}
+                className="rounded-2xl border border-white/10 bg-[#071b17] p-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="font-bold">
+                      {student.full_name || "Adsız şagird"}
+                    </p>
+                    <p className="mt-1 text-xs text-[#a6c5b5]">
+                      Hazırkı komanda: {student.team_name || "Təyin edilməyib"}
+                    </p>
+                  </div>
+
+                  <UserCheck className="text-[#9be15d]" size={23} />
+                </div>
+
+                <div className="mt-4 flex flex-wrap gap-3">
+                  <select
+                    value={assignments[student.student_id] ?? ""}
+                    onChange={(e) =>
+                      setAssignments((current) => ({
+                        ...current,
+                        [student.student_id]: e.target.value,
+                      }))
+                    }
+                    className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#102923] px-4 py-3 outline-none focus:border-[#9be15d]"
+                  >
+                    <option value="">Komanda seç</option>
+                    {teams.map((team) => (
+                      <option key={team.id} value={team.id}>
+                        {team.name}
+                      </option>
+                    ))}
+                  </select>
+
+                  <button
+                    onClick={() => assignStudent(student.student_id)}
+                    disabled={
+                      assigningId === student.student_id ||
+                      !assignments[student.student_id] ||
+                      teams.length === 0
+                    }
+                    className="rounded-xl bg-[#9be15d] px-5 py-3 font-bold text-[#071b17] disabled:opacity-50"
+                  >
+                    {assigningId === student.student_id
+                      ? "Yerləşdirilir..."
+                      : "Təyin et"}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {studentMessage && (
+          <p className="mt-4 text-sm text-[#9be15d]">{studentMessage}</p>
+        )}
       </section>
 
       <section className="mt-12 grid gap-4 sm:grid-cols-3">
