@@ -1,6 +1,6 @@
 
 "use client";
-
+import Link from "next/link";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase-browser";
 
@@ -61,9 +61,9 @@ export default function LoginPage() {
           <p className="mt-5 text-sm text-red-400">{error}</p>
         )}
 
-        <a href="/" className="mt-7 inline-block text-sm text-[#a6c5b5]">
+        <Link href="/" className="mt-7 inline-block text-sm text-[#a6c5b5]">
           ← Ana səhifəyə qayıt
-        </a>
+        </Link>
       </div>
     </main>
   );
