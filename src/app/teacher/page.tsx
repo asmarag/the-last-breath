@@ -36,7 +36,36 @@ type ClassStudent = {
   team_id: string | null;
   team_name: string | null;
 };
+type MissionOption = {
+  id: string;
+  mission_number: number;
+  title_az: string;
+  title_en: string;
+};
 
+type VideoStatus =
+  | "planned"
+  | "ready_to_upload"
+  | "published";
+
+type VideoSlot = {
+  id: string;
+  video_number: number;
+  mission_id: string | null;
+  title_az: string | null;
+  title_en: string | null;
+  provider: string | null;
+  playback_url: string | null;
+  status: VideoStatus;
+};
+
+type VideoEdit = {
+  mission_id: string;
+  title_az: string;
+  title_en: string;
+  playback_url: string;
+  status: VideoStatus;
+};
 export default function TeacherPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
