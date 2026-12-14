@@ -20,7 +20,8 @@ export async function GET(request: NextRequest) {
           .select("role")
           .eq("id", user.id)
           .single();
-
+        console.log("LOGIN USER:", user.email);
+        console.log("LOGIN PROFILE:", profile);
         if (profile?.role === "admin" || profile?.role === "teacher") {
           return NextResponse.redirect(`${origin}/teacher`);
         }
