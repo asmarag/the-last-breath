@@ -153,7 +153,55 @@ export default function TeacherPage() {
     setAssignments(currentAssignments);
     setStudentMessage("");
   }
+  async function loadVideoData() {
+    setVideoLoading(true);
+    setVideoMessage("");
 
+    const { data: missionData, error: missionError } = await supabase
+      .from("missions")
+      .select("id, mission_number, title_az, title_en")
+      .order("mission_number");
+
+    if (missionError) {
+      setVideoMessage("Missiyalar yüklənmədi: " + missionError.message);
+      setVideoLoading(false);
+      return;
+    }
+
+    const { data: videoData, error: videoError } = await supabase
+      .from("videos")
+      .select(
+        "id, video_number, mission_id, title_az, title_en, provider, playback_url, status"
+      )
+      .order("video_number");
+
+    if (videoError) {
+      setVideoMessage("Videolar yüklənmədi: " + videoError.message);
+      setVideoLoading(false);
+      return;
+    }
+
+    const missionRows = (missionData ?? []) as MissionOption[];
+    const videoRows = (videoData ?? []) as VideoSlot[];
+
+    setMissions(missionRows);
+    setVideos(videoRows);
+
+    const edits: Record<string, VideoEdit> = {};
+
+    videoRows.forEach((video) => {
+      edits[video.id] = {
+        mission_id: video.mission_id ?? "",
+        title_az: video.title_az ?? "",
+        title_en: video.title_en ?? "",
+        playback_url: video.playback_url ?? "",
+        status: video.status,
+      };
+    });
+
+    setVideoEdits(edits);
+    setVideoLoading(false);
+  }
   useEffect(() => {
     async function checkUser() {
       const { data } = await supabase.auth.getUser();
