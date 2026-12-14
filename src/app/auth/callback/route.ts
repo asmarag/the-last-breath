@@ -37,9 +37,8 @@ export async function GET(request: NextRequest) {
     console.error("ROLE ERROR DETAILS:", roleError.message);
   }
 
-  if (role === "admin" || role === "teacher") {
-    return NextResponse.redirect(`${origin}/teacher`);
-  }
-
-  return NextResponse.redirect(`${origin}/student`);
-}
+  return NextResponse.json({
+    userId: user.id,
+    role: role,
+    roleError: roleError?.message ?? null,
+  });
