@@ -21,10 +21,12 @@ export async function GET(request: NextRequest) {
         const { data: role, error: roleError } =
           await supabase.rpc("get_my_role");
 
-        console.log("USER ID:", user.id);
-        console.log("SESSION USER ID:", sessionData.session?.user.id);
-        console.log("LOGIN ROLE:", role);
-        console.log("ROLE ERROR:", roleError);
+        return NextResponse.json({
+          userId: user.id,
+          sessionUserId: sessionData.session?.user.id ?? null,
+          role: role,
+          roleError: roleError?.message ?? null,
+        });
 
         console.log("LOGIN USER:", user.email);
         console.log("LOGIN ROLE:", role);
