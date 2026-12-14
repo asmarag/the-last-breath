@@ -70,6 +70,7 @@ export default function TeacherPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [email, setEmail] = useState("");
+  const [isAdmin, setIsAdmin] = useState(false);
   const [classes, setClasses] = useState<SchoolClass[]>([]);
   const [className, setClassName] = useState("");
   const [selectedClassId, setSelectedClassId] = useState("");
@@ -202,6 +203,84 @@ export default function TeacherPage() {
     setVideoEdits(edits);
     setVideoLoading(false);
   }
+  function updateVideoEdit(videoId: string, changes: Partial<VideoEdit>) {
+    setVideoEdits((current) => {
+      const existing = current[videoId];
+      if (!existing) return current;
+
+      return {
+        ...current,
+        [videoId]: {
+          ...existing,
+          ...changes,
+        },
+      };
+    });
+  }
+
+  async function saveVideo(videoId: string) {
+    const edit = videoEdits[videoId];
+
+    if (!edit) return;
+
+    const playbackUrl = edit.playback_url.trim();
+
+    if (
+      playbackUrl &&
+      !/^https:\/\/(www\.)?(m\.)?(youtube\.com\/(watch\?v=|embed\/|shorts\/|live\/)|youtu\.be\/)/i.test(
+        playbackUrl
+      )
+    ) {
+      setVideoMessage("Düzgün YouTube linki daxil et.");
+      return;
+    }
+
+    if (edit.status === "published" && !playbackUrl) {
+      setVideoMessage("Yayımlanan video üçün YouTube linki daxil edilməlidir.");
+      return;
+    }
+
+    setVideoSavingId(videoId);
+    setVideoMessage("");
+
+    const { error } = await supabase
+      .from("videos")
+      .update({
+        mission_id: edit.mission_id || null,
+        title_az: edit.title_az.trim() || null,
+        title_en: edit.title_en.trim() || null,
+        provider: playbackUrl ? "youtube" : null,
+        playback_url: playbackUrl || null,
+        status: edit.status,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", videoId);
+
+    if (error) {
+      setVideoMessage("Video yadda saxlanmadı: " + error.message);
+    } else {
+      setVideos((current) =>
+        current.map((video) =>
+          video.id === videoId
+            ? {
+                ...video,
+                mission_id: edit.mission_id || null,
+                title_az: edit.title_az.trim() || null,
+                title_en: edit.title_en.trim() || null,
+                provider: playbackUrl ? "youtube" : null,
+                playback_url: playbackUrl || null,
+                status: edit.status,
+              }
+            : video
+        )
+      );
+
+      setVideoMessage("Video " + videoId.slice(0, 8) + " uğurla yadda saxlanıldı!");
+    }
+
+    setVideoSavingId("");
+  }
+
   useEffect(() => {
     async function checkUser() {
       const { data } = await supabase.auth.getUser();
@@ -225,6 +304,7 @@ export default function TeacherPage() {
         return;
       }
 
+      setIsAdmin(role === "admin");
       setEmail(data.user.email ?? "");
       await loadClasses();
       await loadVideoData();
@@ -561,6 +641,174 @@ export default function TeacherPage() {
         )}
       </section>
 
+      <section className="mt-12 rounded-3xl border border-white/10 bg-[#102923] p-6">
+        <div className="flex items-center gap-3">
+          <Video className="text-[#9be15d]" size={28} />
+          <div>
+            <h2 className="text-xl font-extrabold">Video kitabxanasının idarə edilməsi</h2>
+            <p className="mt-1 text-sm text-[#a6c5b5]">
+              7 missiya üzrə 21 video yuvası. YouTube Unlisted linklərini burada əlavə et.
+            </p>
+          </div>
+        </div>
+
+        {!isAdmin && (
+          <p className="mt-5 rounded-xl border border-white/10 bg-[#071b17] p-4 text-sm text-[#a6c5b5]">
+            Videoları redaktə etmək yalnız administrator üçün mümkündür. Hazırkı hesabın baxış rejimindədir.
+          </p>
+        )}
+
+        {videoMessage && (
+          <p className="mt-5 rounded-xl border border-white/10 bg-[#071b17] p-4 text-sm text-[#9be15d]">
+            {videoMessage}
+          </p>
+        )}
+
+        {videoLoading ? (
+          <div className="mt-6 flex items-center gap-3 text-sm text-[#a6c5b5]">
+            <LoaderCircle className="animate-spin" size={20} />
+            Missiyalar və videolar yüklənir...
+          </div>
+        ) : videos.length === 0 ? (
+          <p className="mt-6 text-sm text-[#a6c5b5]">
+            Video yuvaları tapılmadı.
+          </p>
+        ) : (
+          <div className="mt-6 space-y-5">
+            {videos.map((video) => {
+              const edit = videoEdits[video.id] ?? {
+                mission_id: video.mission_id ?? "",
+                title_az: video.title_az ?? "",
+                title_en: video.title_en ?? "",
+                playback_url: video.playback_url ?? "",
+                status: video.status,
+              };
+
+              const statusLabel =
+                edit.status === "published"
+                  ? "Yayımlanıb"
+                  : edit.status === "ready_to_upload"
+                    ? "Yüklənməyə hazır"
+                    : "Planlaşdırılıb";
+
+              return (
+                <article
+                  key={video.id}
+                  className="rounded-2xl border border-white/10 bg-[#071b17] p-5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="font-extrabold text-[#9be15d]">
+                        Video {video.video_number}
+                      </p>
+                      <p className="mt-1 text-sm text-[#a6c5b5]">
+                        {missions.find((mission) => mission.id === edit.mission_id)?.title_az ??
+                          "Missiya seçilməyib"}
+                      </p>
+                    </div>
+                    <span className="rounded-full border border-white/10 px-3 py-1 text-xs text-[#a6c5b5]">
+                      {statusLabel}
+                    </span>
+                  </div>
+
+                  <div className="mt-5 grid gap-4 md:grid-cols-2">
+                    <label className="block text-sm font-semibold text-[#a6c5b5]">
+                      Aid olduğu missiya
+                      <select
+                        value={edit.mission_id}
+                        onChange={(e) =>
+                          updateVideoEdit(video.id, { mission_id: e.target.value })
+                        }
+                        disabled={!isAdmin}
+                        className="mt-2 w-full rounded-xl border border-white/10 bg-[#102923] px-4 py-3 text-white outline-none focus:border-[#9be15d] disabled:opacity-50"
+                      >
+                        <option value="">Missiya seç</option>
+                        {missions.map((mission) => (
+                          <option key={mission.id} value={mission.id}>
+                            {mission.mission_number}. {mission.title_az}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label className="block text-sm font-semibold text-[#a6c5b5]">
+                      Video statusu
+                      <select
+                        value={edit.status}
+                        onChange={(e) =>
+                          updateVideoEdit(video.id, {
+                            status: e.target.value as VideoStatus,
+                          })
+                        }
+                        disabled={!isAdmin}
+                        className="mt-2 w-full rounded-xl border border-white/10 bg-[#102923] px-4 py-3 text-white outline-none focus:border-[#9be15d] disabled:opacity-50"
+                      >
+                        <option value="planned">Planlaşdırılıb</option>
+                        <option value="ready_to_upload">Yüklənməyə hazır</option>
+                        <option value="published">Yayımlanıb</option>
+                      </select>
+                    </label>
+
+                    <label className="block text-sm font-semibold text-[#a6c5b5]">
+                      Video başlığı (Azərbaycan dili)
+                      <input
+                        value={edit.title_az}
+                        onChange={(e) =>
+                          updateVideoEdit(video.id, { title_az: e.target.value })
+                        }
+                        disabled={!isAdmin}
+                        placeholder="Məsələn: Görünməz düşmən"
+                        className="mt-2 w-full rounded-xl border border-white/10 bg-[#102923] px-4 py-3 text-white outline-none focus:border-[#9be15d] disabled:opacity-50"
+                      />
+                    </label>
+
+                    <label className="block text-sm font-semibold text-[#a6c5b5]">
+                      Video başlığı (English)
+                      <input
+                        value={edit.title_en}
+                        onChange={(e) =>
+                          updateVideoEdit(video.id, { title_en: e.target.value })
+                        }
+                        disabled={!isAdmin}
+                        placeholder="Video title in English"
+                        className="mt-2 w-full rounded-xl border border-white/10 bg-[#102923] px-4 py-3 text-white outline-none focus:border-[#9be15d] disabled:opacity-50"
+                      />
+                    </label>
+
+                    <label className="block text-sm font-semibold text-[#a6c5b5] md:col-span-2">
+                      YouTube video linki
+                      <input
+                        type="url"
+                        value={edit.playback_url}
+                        onChange={(e) =>
+                          updateVideoEdit(video.id, { playback_url: e.target.value })
+                        }
+                        disabled={!isAdmin}
+                        placeholder="https://www.youtube.com/watch?v=..."
+                        className="mt-2 w-full rounded-xl border border-white/10 bg-[#102923] px-4 py-3 text-white outline-none focus:border-[#9be15d] disabled:opacity-50"
+                      />
+                      <span className="mt-2 block text-xs font-normal text-[#a6c5b5]">
+                        YouTube-da paylaşım rejimini “Unlisted” seç və linki bura daxil et.
+                      </span>
+                    </label>
+                  </div>
+
+                  <div className="mt-5 flex justify-end">
+                    <button
+                      onClick={() => saveVideo(video.id)}
+                      disabled={!isAdmin || videoSavingId === video.id}
+                      className="rounded-xl bg-[#9be15d] px-5 py-3 font-bold text-[#071b17] disabled:opacity-50"
+                    >
+                      {videoSavingId === video.id ? "Yadda saxlanılır..." : "Videonu yadda saxla"}
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
       <section className="mt-12 grid gap-4 sm:grid-cols-3">
         {[
           { title: "Komandalar", icon: Users },
@@ -575,7 +823,7 @@ export default function TeacherPage() {
             >
               <Icon className="text-[#9be15d]" size={28} />
               <h3 className="mt-3 font-extrabold">{item.title}</h3>
-              <p className="mt-1 text-sm text-[#a6c5b5]">Hazırlanır</p>
+              <p className="mt-1 text-sm text-[#a6c5b5]">{item.title === "Videolar" ? videos.length + " video yuvası" : "Hazırlanır"}</p>
             </div>
           );
         })}
