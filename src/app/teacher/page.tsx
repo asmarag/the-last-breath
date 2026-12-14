@@ -227,6 +227,7 @@ export default function TeacherPage() {
 
       setEmail(data.user.email ?? "");
       await loadClasses();
+      await loadVideoData();
       setLoading(false);
     }
 
